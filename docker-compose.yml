@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stockpilot
+      POSTGRES_PASSWORD: stockpilot
+      POSTGRES_DB: stockpilot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockpilot -d stockpilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://stockpilot:stockpilot@db:5432/stockpilot
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-change-me}
+      FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-admin@stockpilot.dev}
+      FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD:-ChangeMe12345}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
